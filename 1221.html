@@ -48,50 +48,139 @@
     
 </head>    
 <body >
-   <h2>小貓撿魚乾</h2>
+   <h2>😺 小貓撿魚乾 🐟</h2>
    <div class="info">
-    分數:<span="score">0/span>
+    分數:<span id="score">0</span>
     時間:<span id="time">60</span> 秒
    </div>
-   <div id="game">
-    <div id="cat"></div>
-   </div>
-   <button onclick="location.reload()">重新開始</button>
-   <p>用鍵盤[← →]霍滑鼠左右移動小貓</p>
-<script>
-    const game_time =60;
-    const fish_score =1;
-    const bomb_penalty =1;
-    const drop_speed =4;
-    const spawn_ms =800;
-    const bomb_chance =0.2;
 
+   <div id="game">
+    <div id="cat">😺</div>
+   </div>
+
+   <button id="startBtn" onlick="startGame()">開始遊戲</button>
+   <button onclick="location.reload()">重新開始</button>
+   <p>用鍵盤[← →]或滑鼠左右移動小貓</p>
+<script>
+    const GAME_TIME =60;     // 遊戲時間(秒)
+    const FISH_SCORE =1;     // 接到一條小魚加幾分
+    const BOMB_PENALTY =5;   // 接到一顆炸彈扣幾分
+    const DROP_SPEED =6;     // 掉下來的速度(越大越快)
+    const SPAWN_MS =500;     // 多久掉一顆(數字越小越緊密)
+    const BOMB_CHANCE =0.5;  // 炸彈機率   
+    
     const game =document.getElementById("game");
     const cat = document.getElementById("cat");
     const scoreEL = document.getElementById("score");
     const timeEL = document.getElementById("time");
 
     let score =0;
-    let timeleft = game_time;
-    let catx =160;
-    let isover =false;
+    let timeLeft = GAME_TIME;
+    let catX =160;
+    let isOver =false;
 
-    timeEL.textContent = timeleft;
+    timeEL.textContent = timeLeft;
 
+    //滑鼠移動小貓
     game.onmousemove = function(e) {
-        if(isover)return;
+        if(isOver)return;
         const rect =game.getBoundingClientRect();
-        catx = e.clientx - rect.left - 20;
-        catx = Math.max(0,math.min(320,catx));
-        cat.style.left = catx + "px";
+        catX = e.clientX - rect.left - 20;
+        catX = Math.max(0,Math.min(320 , catX));
+        cat.style.left = catX + "px";
     };
+
+    //鍵盤左右移動小貓
+    document.onkeydown = function (e) {
+        if (isOver) return;
+        if (e.key === "ArrowLeft")catX -= 25;
+        if (e.key === "ArrowRight")catX += 25;
+        catX =Math.max(0, Math.min(320,catX));
+        cat.style.left = catX + "px";
+    };
+
+    //產生小魚乾或炸彈
+    function spawnItem() {
+        if (isOver) return;
+        const el = document.createElement("div");
+        const isBomb =Math.random() < BOMB_CHANCE;
+        el.className= "item";
+        el.textContent = isBomb ? "💣":"🐟";
+        let x = Math.random() * 320;
+        let y =0;
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        game.appendChild(el);
+
+        const fall = setInterval(function(){
+            if(isOver) {
+                clearInterval(fall);
+                return;
+            }
+            y += DROP_SPEED;
+            el.style.top = y + "px";
+
+            //判斷小貓有沒有接到
+            const hitY = y >370 && y <445;
+            const hitX =Math.abs(x - catX) < 48;
+            if (hitY && hitX) {
+                if (isBomb) {
+                    score -= BOMB_PENALTY;
+                    if (score < 0) score = 0;
+                } else {
+                    score += FISH_SCORE;
+                }
+                scoreEL.textContent = score;
+                el.remove();
+                clearInterval(fall);
+                return;
+            }
+
+            //掉出底部就清掉
+            if (y > 460) {
+                el.remove();
+                clearInterval(fall);
+            }
+        }, 30);
+    }
+
+            //每秒倒數計時
+            const timer = setInterval(function(){
+                timeLeft -= 1 ;
+                timeEL.textContent = timeLeft;
+                if (timeLeft <=0){
+                    isOver = true;
+                    clearInterval(timer);
+                    clearInterval(spawner);
+                    alert("時間到!你的分數是:" + score + " 分");
+                }
+            }, 1000);
+
+            const spawner = setInterval(spawnItem, SPAWN_MS);
+            
+            
+
+           /* function startGame() {
+                if (hasStarted) return; //防止點兩下變超快
+                hasStarted = true;
+                document.getElementById("startBtn").style.display = "none";
+
+                timer = setInterval(function (){
+                    timeLeft -= 1;
+                    timeEL.textContent = timeLeft;
+                    if (timeLeft <= 0){
+                        isOver = true;
+                        clearInterval(timer);
+                        clearInterval(spawner);
+                        alert("時間到!你的分數是:" + score + " 分");
+                    }
+                }, 1000);
+
+                spawner = setInterval(spawnItem, SPAWN_MS);
+
+            }
+           */
 
 </script>
 </body>
-
-
-
-   
- 
-
 </html>
